@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="sin.css" />
+    <link rel="icon" type="image/x-icon" href="images.jpg" />
+    <title>WEBRON - Sign In</title>
+  </head>
+  <body>
+    <h1>WELCOME TO WEBRON</h1>
+
+    <!-- 🔹 Sign Up / Sign In Form -->
+    <form class="you" id="signinForm">
+      <label>Full Name</label>
+      <input type="text" id="fullName" placeholder="Full name..." />
+
+      <label>Surname</label>
+      <input type="text" id="surname" placeholder="Surname..." />
+
+      <label>Email</label>
+      <input type="email" id="email" placeholder="Email..." />
+
+      <label>Phone Number</label>
+      <input type="tel" id="phone" required placeholder="Phone number..." />
+
+      <label>Password</label>
+      <input type="password" id="password" required placeholder="Password..." />
+
+      <button type="button" class="log" id="signUpBtn">Sign Up</button>
+      <button type="button" class="log" id="signInBtn">Sign In</button>
+    </form>
+
+    <script>
+      // Hash password with SHA-256
+      async function sha256Hex(msg) {
+        const buf = new TextEncoder().encode(msg);
+        const hash = await crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hash))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function loadUsers() {
+        return JSON.parse(localStorage.getItem("webron_users") || "{}");
+      }
+      function saveUsers(users) {
+        localStorage.setItem("webron_users", JSON.stringify(users));
+      }
+      function normalizePhone(raw) {
+        return raw.replace(/\s+/g, "").replace(/[^+\d]/g, "");
+      }
+
+      // 🔹 Sign Up
+      document
+        .getElementById("signUpBtn")
+        .addEventListener("click", async () => {
+          const fullName = document.getElementById("fullName").value.trim();
+          const surname = document.getElementById("surname").value.trim();
+          const email = document.getElementById("email").value.trim();
+          const phone = normalizePhone(document.getElementById("phone").value);
+          const password = document.getElementById("password").value;
+
+          if (!fullName || !surname || !email || !phone || !password) {
+            alert("Please fill in all fields for sign up");
+            return;
+          }
+
+          const users = loadUsers();
+          if (users[phone]) {
+            alert("Account already exists. Please sign in instead.");
+            return;
+          }
+
+          const passHash = await sha256Hex(password);
+          users[phone] = {
+            fullName,
+            surname,
+            email,
+            passwordHash: passHash,
+          };
+          saveUsers(users);
+
+          alert("Account created ✅ You can now sign in.");
+        });
+
+      // 🔹 Sign In
+      document
+        .getElementById("signInBtn")
+        .addEventListener("click", async () => {
+          const phone = normalizePhone(document.getElementById("phone").value);
+          const password = document.getElementById("password").value;
+
+          if (!phone || !password) {
+            alert("Enter phone and password to sign in");
+            return;
+          }
+
+          const users = loadUsers();
+          const user = users[phone];
+          const passHash = await sha256Hex(password);
+
+          if (user && user.passwordHash === passHash) {
+            alert(`Welcome back, ${user.fullName} ✅`);
+            sessionStorage.setItem("webron_session", JSON.stringify({ phone }));
+            window.location.href = "index.html";
+          } else {
+            alert("Invalid phone or password");
+          }
+        });
+    </script>
+  </body>
+</html>
